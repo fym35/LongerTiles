@@ -162,9 +162,7 @@ single_planet() {
       --osm_file="./data/osm/planet.osm.pbf" \
       --contour_file="./data/contours/geojson/planet.geojson" \
       --output="./out/planet.mbtiles" \
-      --no-simplify \
       --simplify-tolerance-at-max-zoom=0 \
-      --no-feature-merge \
       --simplify-tolerance=0
 }
 
