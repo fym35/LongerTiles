@@ -287,6 +287,7 @@ if [ ! -d "$VENV_DIR" ]; then
     . "$VENV_DIR/bin/activate"
     pip install --upgrade pip
     pip install pyhgtmap
+    pip install osmium
     source "$VENV_DIR/bin/activate"
 else
     source "$VENV_DIR/bin/activate"
