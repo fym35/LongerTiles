@@ -154,11 +154,11 @@ single_planet() {
 
       mv "./work/contours/$REG"/con* "./data/contours/osm/$REG.osm"
 
-      osmium export ./data/contours/osm/$REG.osm \
+      "$OSMIUM" export ./data/contours/osm/$REG.osm \
         -o ./data/contours/geojson/$REG.geojson \
         --overwrite
     done < <(fetch_path "planet")
-    fetch_path "planet" | awk '{print "./data/contours/geojson/" $0 ".geojson"}' | xargs osmium merge -o ./data/contours/geojson/planet.geojson
+    fetch_path "planet" | awk '{print "./data/contours/geojson/" $0 ".geojson"}' | xargs "$OSMIUM" merge -o ./data/contours/geojson/planet.geojson
 
     java -Xmx"$MEMORY" \
       -jar ./bin/planetiler.jar schema.yml \
@@ -207,7 +207,7 @@ generate_region() {
   mv "./work/contours/$(system_path "${PATH_ARG}")"/con* "./data/contours/osm/$(system_path "${PATH_ARG}").osm"
 
   mkdir -p "./data/contours/geojson/$(system_path "${PATH_ARG%//*}")"
-  osmium export ./data/contours/osm/$(system_path "${PATH_ARG}").osm \
+  "$OSMIUM" export ./data/contours/osm/$(system_path "${PATH_ARG}").osm \
     -o ./data/contours/geojson/$(system_path "${PATH_ARG}").geojson \
     --overwrite
 
@@ -289,10 +289,54 @@ if [ ! -d "$VENV_DIR" ]; then
     . "$VENV_DIR/bin/activate"
     pip install --upgrade pip
     pip install pyhgtmap
-    pip install osmium
     source "$VENV_DIR/bin/activate"
 else
     source "$VENV_DIR/bin/activate"
+fi
+
+# Osmium / micromamba environment
+TOOLS_DIR="./.tools"
+MAMBA_BIN="$TOOLS_DIR/bin/micromamba"
+MAMBA_ROOT="$TOOLS_DIR/mamba"
+OSMIUM_ENV="$TOOLS_DIR/osmium"
+OSMIUM="$OSMIUM_ENV/bin/osmium"
+
+mkdir -p "$TOOLS_DIR/bin"
+
+# Detect architecture
+case "$(uname -m)" in
+    x86_64)
+        MAMBA_PLATFORM="linux-64"
+        ;;
+    aarch64|arm64)
+        MAMBA_PLATFORM="linux-aarch64"
+        ;;
+    *)
+        echo "Unsupported architecture: $(uname -m)"
+        exit 1
+        ;;
+esac
+
+# Install micromamba
+if [[ ! -x "$MAMBA_BIN" ]]; then
+    echo "Installing micromamba..."
+
+    curl -Ls "https://micro.mamba.pm/api/micromamba/$MAMBA_PLATFORM/latest" \
+        | tar -xj -C "$TOOLS_DIR" bin/micromamba
+fi
+
+export MAMBA_ROOT_PREFIX="$MAMBA_ROOT"
+
+# Install Osmium
+if [[ ! -x "$OSMIUM" ]]; then
+    echo "Installing osmium-tool..."
+
+    "$MAMBA_BIN" create -y \
+        -p "$OSMIUM_ENV" \
+        -c conda-forge \
+        --strict-channel-priority \
+        --yes \
+        osmium-tool
 fi
 
 # Generate
