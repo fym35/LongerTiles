@@ -5,8 +5,11 @@ set -Eeuo pipefail
 MEMORY="${MEMORY:-$(($(getconf _PHYS_PAGES) * $(getconf PAGE_SIZE) / 1024 / 1024 / 2))M}"
 
 # Fetch args
+MAX_DEPTH=""
 PATH_ARG=""
 MODE=""
+EXCLUDE=""
+TEST=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -m|--memory)
