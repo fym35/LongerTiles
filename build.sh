@@ -295,7 +295,7 @@ else
 fi
 
 # Osmium / micromamba environment
-TOOLS_DIR="./.tools"
+TOOLS_DIR="./tools"
 MAMBA_BIN="$TOOLS_DIR/bin/micromamba"
 MAMBA_ROOT="$TOOLS_DIR/mamba"
 OSMIUM_ENV="$TOOLS_DIR/osmium"
