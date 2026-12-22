@@ -190,21 +190,36 @@ generate_region() {
   mkdir -p "./work/poly/$(system_path "${PATH_ARG%//*}")"
   wget "https://download.geofabrik.de/$(system_path "${PATH_ARG}").poly" -O "./work/poly/$(system_path "${PATH_ARG}").poly"
 
-  mkdir -p "./work/contours/$(system_path "${PATH_ARG}")"
-  pyhgtmap \
-    --polygon="./work/poly/$(system_path "${PATH_ARG}").poly" \
-    --step=100 \
-    --hgtdir=work/hgt \
-    --sources=view1,view3 \
-    --simplifyContoursEpsilon=0.001 \
-    -j$(nproc --all) \
-    --max-nodes-per-tile=0 \
-    --output-prefix="./work/contours/$(system_path "${PATH_ARG}")/con"
+  REGION="$(system_path "${PATH_ARG}")"
+  GEOJSON="./data/contours/geojson/${REGION}.geojson"
 
-  mkdir -p "./data/contours/osm/$(system_path "${PATH_ARG%//*}")"
-  # max-nodes-per-tile=0 SHOULD generate only one file
-  # still very much wonky though
-  mv "./work/contours/$(system_path "${PATH_ARG}")"/con* "./data/contours/osm/$(system_path "${PATH_ARG}").osm"
+  mkdir -p "$(dirname "$GEOJSON")"
+
+  if [[ "/${REGION}/" == *"/antarctica/"* ]]; then
+    echo "Antarctica detected - skipping contour generation."
+    printf '{"type":"FeatureCollection","features":[]}\n' > "$GEOJSON"
+  else
+    mkdir -p "./work/contours/${REGION}"
+
+    pyhgtmap \
+      --polygon="./work/poly/${REGION}.poly" \
+      --step=100 \
+      --hgtdir=work/hgt \
+      --sources=view1,view3 \
+      --simplifyContoursEpsilon=0.001 \
+      -j$(nproc --all) \
+      --max-nodes-per-tile=0 \
+      --output-prefix="./work/contours/${REGION}/con"
+
+    mkdir -p "./data/contours/osm/$(dirname "$REGION")"
+
+    mv "./work/contours/${REGION}"/con* \
+      "./data/contours/osm/${REGION}.osm"
+
+    "$OSMIUM" export "./data/contours/osm/${REGION}.osm" \
+      -o "$GEOJSON" \
+      --overwrite
+  fi
 
   mkdir -p "./data/contours/geojson/$(system_path "${PATH_ARG%//*}")"
   "$OSMIUM" export ./data/contours/osm/$(system_path "${PATH_ARG}").osm \
